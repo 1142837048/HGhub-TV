@@ -219,12 +219,14 @@ export default function Feed({media, position, active=true, preparing=false, err
   useEffect(()=>{
     if(!active || controlsLocked)return;
     const key=(e:KeyboardEvent)=>{
-      if(e.defaultPrevented || document.querySelector("dialog[open]") || (e.target as HTMLElement).closest("input,textarea,select,button,[contenteditable=true]"))return;
+      if(e.defaultPrevented || document.querySelector("dialog[open]") || (e.target as HTMLElement).closest("input,textarea,select,[contenteditable=true]"))return;
       if(panel){if(e.key==="Escape"){e.preventDefault();setPanel(null);}return;}
       switch(e.key.toLowerCase()){
-        case "arrowdown":e.preventDefault();go(1);break;case "arrowup":e.preventDefault();go(-1);break;
+        case "arrowdown":e.preventDefault();setPanel("more");wake();break;
+        case "arrowup":e.preventDefault();setPanel("more");wake();break;
         case " ":e.preventDefault();videoRef.current?.toggle();break;
-        case "arrowleft":e.preventDefault();videoRef.current?.seek(time-5);break;case "arrowright":e.preventDefault();videoRef.current?.seek(time+5);break;
+        case "arrowleft":e.preventDefault();videoRef.current?.seek(time-(e.repeat?5:5), "tv_key");break;
+        case "arrowright":e.preventDefault();videoRef.current?.seek(time+(e.repeat?5:5), "tv_key");break;
         case "pageup":if(!preview){e.preventDefault();onPreviousEpisode?.();}break;case "pagedown":if(!preview){e.preventDefault();onNextEpisode?.();}break;
         case "m":setMuted(v=>!v);break;case "t":break;case "f":isDesktop?toggleFull():(fs?exitFs():enterFs());break;
         case "c":if(panels.comments)setPanel("comments");break;case "e":if(preview)onOpenDetail?.();else if(panels.episodes)setPanel("episodes");break;
@@ -544,7 +546,7 @@ export default function Feed({media, position, active=true, preparing=false, err
       </div>)}
     <div
       style={{touchAction:!isDesktop&&!panel?'none':undefined,transform:swipe.offset ? 'translate3d(0,' + swipe.offset + 'px,0)' : undefined,transition:swipe.settling?'transform 220ms cubic-bezier(.2,.7,.2,1)':'none'}}
-      className={`hg-player-ui mode-${mode} absolute inset-0 overflow-hidden bg-black player-root ${controlsLocked ? "is-locked" : ""} ${isDesktop ? "player-surface" : ""} ${theater ? "is-theater" : ""} ${!preview && isDesktop && idle && !paused && !panel ? "is-idle" : ""}`}
+      className={`hg-player-ui mode-${mode} absolute inset-0 overflow-hidden bg-black player-root ${panel ? "has-panel" : ""} ${controlsLocked ? "is-locked" : ""} ${isDesktop ? "player-surface" : ""} ${theater ? "is-theater" : ""} ${!preview && isDesktop && idle && !paused && !panel ? "is-idle" : ""}`}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}
       onPointerDown={onDown} onPointerMove={e => { if (isDesktop) wake(); else onMove(e); }}
       onPointerUp={e=>onUp(e,false)} onPointerCancel={e=>onUp(e,true)} onLostPointerCapture={e=>onUp(e,true)}>

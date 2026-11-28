@@ -12,7 +12,8 @@ function useApplication() {
   const [startPage, setStartPage] = useState<Tab>(() => { if (platform === "android") return "category"; const value = read<string>("hpp.startPage", "home"); return ["home", "search", "category", "profile"].includes(value) ? value as Tab : "home"; });
   const [cardColumns, setCardColumns] = useState<number>(() => { const value = read<number>("hpp.cardColumns", 0); return [4, 5, 6, 7, 8].includes(value) ? value : 0; });
   const [tab, setTabRaw] = useState<Tab>(platform === "android" ? "category" : startPage), [stack, setStack] = useState<Page[]>([]);
-  const [muteOnStartup, setMuteOnStartup] = useState(() => read<boolean>("hpp.startMuted", true) !== false);
+  const [muteOnStartup, setMuteOnStartupRaw] = useState(() => read<boolean>("hpp.startMutedConfigured", false) && read<boolean>("hpp.startMuted", false));
+  const setMuteOnStartup = useCallback((muted: boolean) => { localStorage.setItem("hpp.startMutedConfigured", JSON.stringify(true)); setMuteOnStartupRaw(muted); }, []);
   const [volume, setVolume] = useState(() => { const v = read("hpp.volume", 0.7); return typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.7; });
   const [watching, setWatching] = useState(false);
   const [muted, setMuted] = useState(muteOnStartup);

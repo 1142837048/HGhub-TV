@@ -69,7 +69,7 @@ function Application() {
   useEffect(()=>{const fn=(e:KeyboardEvent)=>{
     const target=e.target as HTMLElement;
     if(e.defaultPrevented)return;
-    if(app.platform==="android"&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)&&!target.closest("input,textarea,select,[contenteditable=true],[role=dialog]")){
+    if(app.platform==="android"&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)&&!document.querySelector(".player-root:not(.has-panel)")&&!target.closest("input,textarea,select,[contenteditable=true],[role=dialog]")){
       if(moveTvFocus(e.key.slice(5).toLowerCase() as "up"|"down"|"left"|"right")){e.preventDefault();return;}
     }
     if(document.querySelector("dialog[open]")||target.closest("input,textarea,select,[contenteditable=true],[role=dialog]"))return;
