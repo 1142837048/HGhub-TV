@@ -1,0 +1,112 @@
+name: Android armeabi-v7a APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to build
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+
+jobs:
+  android-armv7:
+    name: Android armeabi-v7a
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Read app version
+        id: ver
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Prepare Android SDK and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358"
+          echo "NDK_HOME=$SDK/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: android-armv7
+
+      - run: pnpm install --frozen-lockfile
+      - name: Generate Android project
+        run: pnpm tauri android init --ci
+
+      - name: Build armeabi-v7a APK
+        run: pnpm tauri android build --apk --split-per-abi --target armv7
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${KEYSTORE_BASE64:-}" || { echo "::error::Missing ANDROID_KEY_BASE64 secret"; exit 1; }
+          KS="$RUNNER_TEMP/release.keystore"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          BT="$(ls "$ANDROID_SDK_ROOT/build-tools" | sort -V | tail -1)"
+          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/$BT/apksigner"
+          mkdir -p artifacts
+          found=0
+          while IFS= read -r -d '' apk; do
+            output="artifacts/HGhub_${VERSION}_armeabi-v7a.apk"
+            "$APKSIGNER" sign \
+              --ks "$KS" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$STORE_PASSWORD" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --v4-signing-enabled false \
+              --out "$output" "$apk"
+            "$APKSIGNER" verify --print-certs "$output" | head -3
+            found=$((found + 1))
+          done < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*-release*.apk' -print0)
+          rm -f "$KS"
+          test "$found" -eq 1 || { echo "::error::Expected exactly one release APK, found $found"; exit 1; }
+          ls -lh artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-armeabi-v7a
+          path: artifacts/HGhub_*_armeabi-v7a.apk
+          if-no-files-found: error
