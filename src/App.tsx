@@ -119,7 +119,7 @@ function TvNav({ onPlugins, onSettings }: { onPlugins: () => void; onSettings: (
   useEffect(() => { document.querySelector<HTMLElement>(`.tv-nav button[data-tv-nav="${tab}"]`)?.focus(); }, [tab]);
   return <nav className="tv-nav" aria-label="电视导航">
     <button data-tv-nav="search" aria-current={tab === "search"} onClick={() => setTab("search")}>搜索</button>
-    <button data-tv-nav="category" aria-current={tab === "category"} onClick={() => setTab("category")}>分类</button>
+    <button data-tv-nav="category" aria-current={tab === "category"} onClick={() => setTab("category")}>首页</button>
     <button data-tv-nav="plugins" aria-current={false} onClick={onPlugins}>插件源</button>
     <button data-tv-nav="settings" aria-current={false} onClick={onSettings}>设置</button>
   </nav>;

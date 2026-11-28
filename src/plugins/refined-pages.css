@@ -478,6 +478,8 @@
 .refined-mobile .refined-category-layout {display:block}
 .refined-mobile .refined-category-directory {display:none}
 .refined-mobile.hpp-category-page>.hpp-provider-tabs {padding:4px 16px 8px;gap:8px;min-height:44px}
+.plat-android .hpp-category-page > header { padding-top: 84px !important; }
+.plat-android .hpp-category-page > .hpp-provider-tabs { padding-top: 8px; }
 .refined-mobile.hpp-category-page>.hpp-provider-tabs button {height:32px;min-height:32px;padding:0 12px;border-radius:8px;background:var(--p-s3);font-size:13px;font-weight:500}
 .refined-mobile.hpp-category-page>.hpp-provider-tabs button[aria-pressed=true] {background:var(--p-on);color:var(--p-bg)}
 .refined-mobile .hpp-content-entries {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 24px}
