@@ -23,6 +23,41 @@ import "./plugins/refined-pages.css";
 import ImmersiveHome from "./plugins/ImmersiveHome";
 import { runBack } from "./back";
 import { addPluginListener, invoke } from "@tauri-apps/api/core";
+
+const TV_FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function moveTvFocus(direction: "up" | "down" | "left" | "right") {
+  const active = document.activeElement as HTMLElement | null;
+  if (active?.matches("input,textarea,select")) return false;
+  const root = document.querySelector<HTMLElement>(".plat-android");
+  if (!root) return false;
+  const current = active?.matches(TV_FOCUSABLE) ? active : root.querySelector<HTMLElement>(TV_FOCUSABLE);
+  if (!current) return false;
+  const currentRect = current.getBoundingClientRect();
+  const currentX = currentRect.left + currentRect.width / 2;
+  const currentY = currentRect.top + currentRect.height / 2;
+  const candidates = [...root.querySelectorAll<HTMLElement>(TV_FOCUSABLE)].filter(element => {
+    if (element === current || element.closest("[inert], [hidden], dialog:not([open])")) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+  let best: { element: HTMLElement; score: number } | undefined;
+  for (const element of candidates) {
+    const rect = element.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const dx = x - currentX;
+    const dy = y - currentY;
+    const primary = direction === "left" ? -dx : direction === "right" ? dx : direction === "up" ? -dy : dy;
+    if (primary <= 2) continue;
+    const secondary = direction === "left" || direction === "right" ? Math.abs(dy) : Math.abs(dx);
+    const score = primary + secondary * 2;
+    if (!best || score < best.score) best = { element, score };
+  }
+  if (!best) return true;
+  best.element.focus({ preventScroll: true });
+  best.element.scrollIntoView({ block: "nearest", inline: "nearest" });
+  return true;
+}
 export default function App() { return <HostProvider><Application/></HostProvider>; }
 function Application() {
   const app=useStore(),host=useHost(),[collapsed,setCollapsed]=useState(false),top=app.stack[app.stack.length-1];
@@ -33,8 +68,12 @@ function Application() {
   const open=(pluginId:string,mediaId:string)=>app.push({kind:"media",pluginId,mediaId});
   useEffect(()=>{const fn=(e:KeyboardEvent)=>{
     const target=e.target as HTMLElement;
-    if(e.defaultPrevented||document.querySelector("dialog[open]")||target.closest("input,textarea,select,[contenteditable=true],[role=dialog]"))return;
-    if(e.key==="Escape"||e.key==="Backspace"){if(runBack(10)){e.preventDefault();return;}if(app.fs){e.preventDefault();app.setFs(false);return;}if(document.fullscreenElement){e.preventDefault();void document.exitFullscreen();return;}if(runBack()){e.preventDefault();return;}if(app.stack.length){e.preventDefault();app.pop();return;}if(app.tab!=="category"&&app.platform==="android"){e.preventDefault();app.setTab("category");return;}}
+    if(e.defaultPrevented)return;
+    if(app.platform==="android"&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)&&!target.closest("input,textarea,select,[contenteditable=true],[role=dialog]")){
+      if(moveTvFocus(e.key.slice(5).toLowerCase() as "up"|"down"|"left"|"right")){e.preventDefault();return;}
+    }
+    if(document.querySelector("dialog[open]")||target.closest("input,textarea,select,[contenteditable=true],[role=dialog]"))return;
+    if(e.key==="Escape"||e.key==="Backspace"){ if(runBack(10)){e.preventDefault();return;}if(app.fs){e.preventDefault();app.setFs(false);return;}if(document.fullscreenElement){e.preventDefault();void document.exitFullscreen();return;}if(runBack()){e.preventDefault();return;}if(app.stack.length){e.preventDefault();app.pop();return;}if(app.tab!=="category"&&app.platform==="android"){e.preventDefault();app.setTab("category");return;}}
     else if(e.key==="/"){e.preventDefault();app.setTab("search");}
     else if(!e.repeat&&["1","2","3","4"].includes(e.key))app.setTab((["home","search","category","profile"] as Tab[])[Number(e.key)-1]);
   };window.addEventListener("keydown",fn);return()=>window.removeEventListener("keydown",fn);},[app.pop,app.setTab,app.fs,app.stack.length,app.tab,app.platform]);
