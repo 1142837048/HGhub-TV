@@ -80,14 +80,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${KEYSTORE_BASE64:-}" || { echo "::error::Missing ANDROID_KEY_BASE64 secret"; exit 1; }
-          KS="$RUNNER_TEMP/release.keystore"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
-          BT="$(ls "$ANDROID_SDK_ROOT/build-tools" | sort -V | tail -1)"
-          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/$BT/apksigner"
           mkdir -p artifacts
-          found=0
-          while IFS= read -r -d '' apk; do
+          mapfile -d '' apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*-release*.apk' -print0)
+          test "${#apks[@]}" -eq 1 || { echo "::error::Expected exactly one release APK, found ${#apks[@]}"; exit 1; }
+          input="${apks[0]}"
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::Android signing secrets are not configured; uploading an unsigned APK"
+            cp "$input" "artifacts/HGhub_${VERSION}_armeabi-v7a-unsigned.apk"
+          else
+            KS="$RUNNER_TEMP/release.keystore"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+            BT="$(ls "$ANDROID_SDK_ROOT/build-tools" | sort -V | tail -1)"
+            APKSIGNER="$ANDROID_SDK_ROOT/build-tools/$BT/apksigner"
             output="artifacts/HGhub_${VERSION}_armeabi-v7a.apk"
             "$APKSIGNER" sign \
               --ks "$KS" \
@@ -95,16 +99,14 @@ jobs:
               --ks-pass "pass:$STORE_PASSWORD" \
               --key-pass "pass:$KEY_PASSWORD" \
               --v4-signing-enabled false \
-              --out "$output" "$apk"
+              --out "$output" "$input"
             "$APKSIGNER" verify --print-certs "$output" | head -3
-            found=$((found + 1))
-          done < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*-release*.apk' -print0)
-          rm -f "$KS"
-          test "$found" -eq 1 || { echo "::error::Expected exactly one release APK, found $found"; exit 1; }
+            rm -f "$KS"
+          fi
           ls -lh artifacts
 
       - uses: actions/upload-artifact@v4
         with:
           name: android-armeabi-v7a
-          path: artifacts/HGhub_*_armeabi-v7a.apk
+          path: artifacts/HGhub_*_armeabi-v7a*.apk
           if-no-files-found: error
