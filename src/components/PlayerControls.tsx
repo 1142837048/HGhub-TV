@@ -78,7 +78,18 @@ export default function PlayerControls({
           {speedOpen && <div className="player-speed-menu" role="menu">{[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => <button key={v} role="menuitemradio" aria-checked={rate === v} onClick={() => { onRate(v); setSpeedOpen(false); }}>{v === 1 ? "正常" : `${v}x`}</button>)}</div>}
         </div>
         {onMore && <button className="player-control" aria-label="更多播放选项" onClick={onMore}><IMore size={19}/></button>}
-      </div> : <div className="hg-mobile-control-row"><button aria-label="锁定播放控制" onClick={onLock}><ILockF size={22}/></button><button aria-label="全屏" onClick={onFullscreen}><IExpand size={24}/></button></div>) : <div className="desktop-control-row">
+      </div> : <div className="hg-mobile-control-row">
+        {onPrevious && <button className="player-control" aria-label="上一集" disabled={!onPrevious} onClick={onPrevious}><INext size={18} className="rotate-180" /></button>}
+        <button className="player-control primary-play" aria-label={paused ? "播放" : "暂停"} onClick={onToggle}>{paused ? <IPlayF size={18} /> : <IPauseF size={17} />}</button>
+        {onNext && <button className="player-control" aria-label="下一集" disabled={nextDisabled} onClick={onNext}><INext size={18} /></button>}
+        <div className="player-speed-slot"><button className={`player-control player-speed ${rate !== 1 ? "is-on" : ""}`} aria-label="倍速" onClick={() => setSpeedOpen(v => !v)}>{Number.isInteger(rate) ? rate.toFixed(1) : rate}x</button>
+          {speedOpen && <div className="player-speed-menu" role="menu">{[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => <button key={v} role="menuitemradio" aria-checked={rate === v} onClick={() => { onRate(v); setSpeedOpen(false); }}>{v === 1 ? "正常" : `${v}x`}</button>)}</div>}
+        </div>
+        <button className="player-control" aria-label={muted ? "开启声音" : "静音"} onClick={onMute}>{muted || volume === 0 ? <IVolMute size={19} /> : <IVol size={19} />}</button>
+        <button className="player-control" aria-label="锁定播放控制" onClick={onLock}><ILockF size={19} /></button>
+        <button className="player-control" aria-label="全屏" onClick={onFullscreen}><IExpand size={20} /></button>
+        {onMore && <button className="player-control" aria-label="更多播放选项" onClick={onMore}><IMore size={19} /></button>}
+      </div>) : <div className="desktop-control-row">
         {(onEpisodes || onPrevious) && <button className="player-control" aria-label="上一集" data-tooltip="上一集 PageUp" disabled={!onPrevious} onClick={onPrevious}><INext size={18} className="rotate-180"/></button>}
         <button className="player-control primary-play" aria-label={paused ? "播放" : "暂停"} data-tooltip={paused ? "播放 Space" : "暂停 Space"} onClick={onToggle}>
           {paused ? <IPlayF size={19} /> : <IPauseF size={18} />}

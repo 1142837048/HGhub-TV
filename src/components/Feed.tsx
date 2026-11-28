@@ -429,8 +429,15 @@ export default function Feed({media, position, active=true, preparing=false, err
     }
 
     if (g.mode === 'pan') {
-      if (!cancelled && e) swipe.finish(e.clientY - g.startY, Date.now() - g.t, boxRef.current?.clientHeight || window.innerHeight);
-      else swipe.cancel();
+      if (!cancelled && e) {
+        const distance = e.clientY - g.startY;
+        if (Math.abs(distance) >= 48 && !preview && !panel && active) {
+          setClean(false);
+          swipe.cancel();
+        } else {
+          swipe.finish(distance, Date.now() - g.t, boxRef.current?.clientHeight || window.innerHeight);
+        }
+      } else swipe.cancel();
       return;
     }
     if (cancelled || g.mode !== "idle") return;
