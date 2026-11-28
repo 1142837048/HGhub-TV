@@ -34,10 +34,10 @@ function Application() {
   useEffect(()=>{const fn=(e:KeyboardEvent)=>{
     const target=e.target as HTMLElement;
     if(e.defaultPrevented||document.querySelector("dialog[open]")||target.closest("input,textarea,select,[contenteditable=true],[role=dialog]"))return;
-    if(e.key==="Escape"){if(runBack(10)){e.preventDefault();return;}if(app.fs){e.preventDefault();app.setFs(false);return;}if(document.fullscreenElement){e.preventDefault();void document.exitFullscreen();return;}if(runBack()){e.preventDefault();return;}app.pop();}
+    if(e.key==="Escape"||e.key==="Backspace"){if(runBack(10)){e.preventDefault();return;}if(app.fs){e.preventDefault();app.setFs(false);return;}if(document.fullscreenElement){e.preventDefault();void document.exitFullscreen();return;}if(runBack()){e.preventDefault();return;}if(app.stack.length){e.preventDefault();app.pop();return;}if(app.tab!=="category"&&app.platform==="android"){e.preventDefault();app.setTab("category");return;}}
     else if(e.key==="/"){e.preventDefault();app.setTab("search");}
     else if(!e.repeat&&["1","2","3","4"].includes(e.key))app.setTab((["home","search","category","profile"] as Tab[])[Number(e.key)-1]);
-  };window.addEventListener("keydown",fn);return()=>window.removeEventListener("keydown",fn);},[app.pop,app.setTab,app.fs]);
+  };window.addEventListener("keydown",fn);return()=>window.removeEventListener("keydown",fn);},[app.pop,app.setTab,app.fs,app.stack.length,app.tab,app.platform]);
   return <div className={`absolute inset-0 flex flex-col bg-canvas win-root plat-${app.platform}`} data-card-columns={app.cardColumns || undefined} style={{...(isMobile?{"--sat":"max(env(safe-area-inset-top), 12px)","--sab":"max(env(safe-area-inset-bottom), 16px)"}:{}), ...(app.cardColumns?{"--hg-card-cols":app.cardColumns}:{})} as React.CSSProperties}>
     {!isMobile&&!app.watching&&<DesktopTitleBar collapsed={collapsed} onToggle={()=>setCollapsed(v=>!v)}/>}
     <div className="relative flex-1 min-h-0 flex">{!isMobile&&!app.theater&&!app.watching&&<DesktopRail collapsed={collapsed}/>}<main className={`relative flex-1 min-w-0 overflow-hidden win-main ${app.watching?"is-watching-main":app.theater?"is-theater-main":""}`}>
@@ -51,7 +51,8 @@ function Application() {
       {host.authPrompt&&<div className="hpp-global-auth" role="status"><span>{host.authPrompt.message}</span><button onClick={()=>manage(host.authPrompt?.id)}>前往插件登录</button><button onClick={host.clearAuth}>关闭</button></div>}
       {pendingUpdates(host.updates).length>0&&!top&&<div className="hpp-global-updates" role="status"><span>{pendingUpdates(host.updates).length} 个插件有更新{host.updates.policy.autoInstall?"，将在播放结束后安装":""}</span><button onClick={()=>manage()}>查看插件更新</button></div>}
     </main></div>
-    {isMobile&&!top&&!app.fs&&!app.clean&&!app.watching&&<TabBar/>}
+    {app.platform==="android"&&!top&&!app.fs&&!app.clean&&!app.watching&&<TvNav onPlugins={()=>manage()} onSettings={()=>app.push({kind:"settings"})}/>} 
+    {isMobile&&app.platform!=="android"&&!top&&!app.fs&&!app.clean&&!app.watching&&<TabBar/>}
     {app.platform==="windows"&&<ResizeHandles/>}
   </div>;
 }
@@ -72,6 +73,17 @@ function SectionRoute({pluginId,sectionId,title,open,onBack}:{pluginId:string;se
 function MediaPage({pluginId,mediaId,onBack,manage,active,start,onSwitch}: {pluginId:string;mediaId:string;onBack:()=>void;manage:()=>void;active:boolean;start?:SourceStart;onSwitch:(pluginId:string,mediaId:string,start?:SourceStart)=>void}) {
   const host=useHost(),plugin=host.sources.find(p=>p.meta.id===pluginId);
   return plugin?<PluginMediaDetail key={pluginId+mediaId+plugin.revision} plugin={plugin} mediaId={mediaId} onBack={onBack} manage={manage} active={active} start={start} onSwitch={onSwitch}/>:<BrowseFrame title="来源不可用" tools={<button onClick={onBack}>返回</button>}><p>请重新导入或启用该作品的数据源。</p><button onClick={manage}>管理插件</button></BrowseFrame>;
+}
+
+function TvNav({ onPlugins, onSettings }: { onPlugins: () => void; onSettings: () => void }) {
+  const { tab, setTab } = useStore();
+  useEffect(() => { document.querySelector<HTMLElement>(`.tv-nav button[data-tv-nav="${tab}"]`)?.focus(); }, [tab]);
+  return <nav className="tv-nav" aria-label="电视导航">
+    <button data-tv-nav="search" aria-current={tab === "search"} onClick={() => setTab("search")}>搜索</button>
+    <button data-tv-nav="category" aria-current={tab === "category"} onClick={() => setTab("category")}>分类</button>
+    <button data-tv-nav="plugins" aria-current={false} onClick={onPlugins}>插件源</button>
+    <button data-tv-nav="settings" aria-current={false} onClick={onSettings}>设置</button>
+  </nav>;
 }
 
 function TabBar() {

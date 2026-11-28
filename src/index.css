@@ -258,6 +258,50 @@ input[type="range"].hg-range::-webkit-slider-thumb { -webkit-appearance: none; w
 .plat-macos .win-titlebar.is-native-fs { padding-left: 14px; }
 .plat-android .win-main,
 .plat-ios .win-main { background: var(--p-bg); overflow: hidden; }
+
+/* Android TV uses directional focus instead of touch chrome. */
+.plat-android button:focus-visible,
+.plat-android input:focus-visible,
+.plat-android select:focus-visible,
+.plat-android [tabindex]:focus-visible {
+  outline: 3px solid var(--p-primary);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--p-primary) 24%, transparent);
+}
+.plat-android button:focus-visible { transform: translateZ(0) scale(1.04); }
+.tv-nav {
+  position: absolute;
+  z-index: 40;
+  top: max(18px, var(--sat, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  background: rgba(24,24,24,.94);
+  box-shadow: 0 8px 28px rgba(0,0,0,.3);
+}
+.tv-nav button {
+  min-width: 112px;
+  height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--p-mut);
+  font-size: 17px;
+  font-weight: 600;
+}
+.tv-nav button[aria-current=true] {
+  background: var(--p-primary);
+  color: var(--p-on-primary);
+}
+@media (max-width: 700px) {
+  .tv-nav { left: 16px; right: 16px; transform: none; justify-content: stretch; }
+  .tv-nav button { min-width: 0; flex: 1; padding: 0 8px; font-size: 15px; }
+}
 .win-page-in { animation: kf-page-in .26s cubic-bezier(.2,0,0,1) both; }
 .win-page-out { animation: kf-page-out .2s ease-in both; }
 
