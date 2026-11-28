@@ -5,7 +5,7 @@ import { IPip, IHeart, IHeartF, IList, IMore, ICheck, ICompress, IExpand, ILockF
 
 type Props = {
   favorite?: boolean; onFavorite?: () => void;
-  mobile?: boolean; onEpisodes?: () => void; onMore?: () => void;
+  mobile?: boolean; tv?: boolean; onEpisodes?: () => void; onMore?: () => void;
   paused: boolean;
   time: number;
   duration: number;
@@ -36,7 +36,7 @@ type Props = {
 const clock = (s: number) => fmtTime(Math.max(0, s || 0)).padStart(5, "0");
 
 export default function PlayerControls({
-  favorite=false, onFavorite, mobile=false, onEpisodes, onMore, paused, time, duration, buffered = 0, rate, muted, volume, theater = false, fullscreen = false,
+  favorite=false, onFavorite, mobile=false, tv=false, onEpisodes, onMore, paused, time, duration, buffered = 0, rate, muted, volume, theater = false, fullscreen = false,
   visible = true, seekEnabled = true, seekKey, nextDisabled = false, nextTitle = "下一个", onToggle, onSeek, onSeekInteraction, onRate, onMute, onVolume, onPip, onLock, onTheater, onFullscreen, onNext, onPrevious,
 }: Props) {
   const [speedOpen, setSpeedOpen] = useState(false);
@@ -64,7 +64,21 @@ export default function PlayerControls({
         <input aria-label="播放进度" type="range" {...seek.inputProps} />
       </div>
 
-      {mobile ? <div className="hg-mobile-control-row"><button aria-label="锁定播放控制" onClick={onLock}><ILockF size={22}/></button><button aria-label="全屏" onClick={onFullscreen}><IExpand size={24}/></button></div> : <div className="desktop-control-row">
+      {mobile ? (tv ? <div className="hg-tv-control-row">
+        {onPrevious && <button className="player-control" aria-label="上一集" onClick={onPrevious}><INext size={18} className="rotate-180"/></button>}
+        <button className="player-control primary-play" aria-label={paused ? "播放" : "暂停"} onClick={onToggle}>{paused ? <IPlayF size={18}/> : <IPauseF size={17}/>}</button>
+        {onNext && <button className="player-control" aria-label="下一集" disabled={nextDisabled} onClick={onNext}><INext size={18}/></button>}
+        <span className="hg-tv-time">{clock(seek.time)}</span>
+        <div className="desktop-seek hg-tv-seek is-seekable">
+          <div className="desktop-seek-track"><span className="desktop-seek-buffer" style={{ width: `${Math.min(1, buffered) * 100}%` }} /><span className="desktop-seek-played" style={{ width: `${pct}%` }} /></div>
+          <input aria-label="播放进度" type="range" {...seek.inputProps} />
+        </div>
+        <span className="hg-tv-time">{clock(duration)}</span>
+        <div className="player-speed-slot"><button className={`player-control player-speed ${rate !== 1 ? "is-on" : ""}`} aria-label="倍速" onClick={() => setSpeedOpen(v => !v)}>{Number.isInteger(rate) ? rate.toFixed(1) : rate}x</button>
+          {speedOpen && <div className="player-speed-menu" role="menu">{[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => <button key={v} role="menuitemradio" aria-checked={rate === v} onClick={() => { onRate(v); setSpeedOpen(false); }}>{v === 1 ? "正常" : `${v}x`}</button>)}</div>}
+        </div>
+        {onMore && <button className="player-control" aria-label="更多播放选项" onClick={onMore}><IMore size={19}/></button>}
+      </div> : <div className="hg-mobile-control-row"><button aria-label="锁定播放控制" onClick={onLock}><ILockF size={22}/></button><button aria-label="全屏" onClick={onFullscreen}><IExpand size={24}/></button></div>) : <div className="desktop-control-row">
         {(onEpisodes || onPrevious) && <button className="player-control" aria-label="上一集" data-tooltip="上一集 PageUp" disabled={!onPrevious} onClick={onPrevious}><INext size={18} className="rotate-180"/></button>}
         <button className="player-control primary-play" aria-label={paused ? "播放" : "暂停"} data-tooltip={paused ? "播放 Space" : "暂停 Space"} onClick={onToggle}>
           {paused ? <IPlayF size={19} /> : <IPauseF size={18} />}

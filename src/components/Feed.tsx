@@ -838,7 +838,7 @@ export default function Feed({media, position, active=true, preparing=false, err
           onTheater={undefined}
           onFullscreen={isDesktop ? toggleFull : enterFs}
           onNext={onNextEpisode} onPrevious={onPreviousEpisode}
-          mobile={!isDesktop} onEpisodes={panels.episodes?()=>setPanel("episodes"):undefined} onMore={()=>setPanel("more")}
+          mobile={!isDesktop} tv={store.platform === "android"} onEpisodes={panels.episodes?()=>setPanel("episodes"):undefined} onMore={()=>setPanel("more")}
         />
       )}
 

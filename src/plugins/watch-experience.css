@@ -121,6 +121,18 @@
 .hg-mobile-controls .desktop-seek{flex:1}
 .hg-mobile-control-row{display:flex;gap:16px}
 .hg-mobile-control-row button{display:grid;place-items:center;width:36px;height:44px;color:#fffb}
+.plat-android .hg-mobile-controls{padding:10px 22px 18px;background:linear-gradient(0deg,rgba(0,0,0,.9),rgba(0,0,0,.45) 80%,transparent);}
+.plat-android .hg-mobile-controls > .desktop-seek,
+.plat-android .hg-mobile-controls > .hg-player-times{display:none}
+.hg-tv-control-row{display:flex;align-items:center;gap:10px;width:100%;height:48px}
+.hg-tv-control-row .hg-tv-seek{flex:1;min-width:120px;height:32px}
+.hg-tv-control-row .hg-tv-seek .desktop-seek-track{height:5px;background:rgba(255,255,255,.24)}
+.hg-tv-control-row .hg-tv-seek:hover .desktop-seek-track,
+.hg-tv-control-row .hg-tv-seek:focus-within .desktop-seek-track{height:7px}
+.hg-tv-control-row .hg-tv-seek input{height:32px}
+.hg-tv-time{min-width:42px;color:#fff;font-size:12px;font-variant-numeric:tabular-nums;text-align:center}
+.hg-tv-control-row .player-control{height:38px;min-width:38px;border-radius:8px}
+@media(max-width:700px){.plat-android .hg-mobile-controls{padding-left:16px;padding-right:16px}.hg-tv-control-row{gap:6px}.hg-tv-time{min-width:37px;font-size:11px}.hg-tv-control-row .player-speed{padding:0 6px;font-size:11px}}
 .plat-macos .hg-watch-heading{padding-left:88px}
 .plat-android .hg-preview-heading,.plat-ios .hg-preview-heading{padding:calc(var(--sat,0px) + 16px) 20px 20px}
 .plat-android .hg-preview-copy,.plat-ios .hg-preview-copy{left:20px;right:80px;bottom:116px}
